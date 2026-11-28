@@ -12,7 +12,7 @@ A Jellyfin 10.10.x plugin that dynamically injects a Tampermonkey-free [embyToLo
   - Gray: local daemon offline (auto-fallback active) + quick download link
 - **Unified Dashboard Settings**: Configure player selection, executable paths, progress sync, fullscreen, title formatting, playlist auto-next, subtitle priority, and SMB path mappings (`[src] => [dst]`) directly inside Jellyfin Dashboard.
 - **Hot Config Sync (`POST /syncConfig/`)**: Push whitelisted configuration updates directly from Jellyfin Dashboard to the running local daemon on `127.0.0.1:58000` without restarting it (`.exe` paths are excluded from remote sync for safety and only written to downloaded packages).
-- **Dynamic Client Packaging**: `GET /EmbyToLocalPlayer/download-client` dynamically packs `client_bundle/` alongside a freshly generated `embyToLocalPlayer_config.ini` into `embyToLocalPlayer-win-configured.zip`.
+- **Dynamic Client Packaging**: `GET /EmbyToLocalPlayer/download-client` dynamically updates `client_bundle.zip` with a freshly generated `embyToLocalPlayer_config.ini` and streams `embyToLocalPlayer-win-configured.zip`.
 
 ## Build
 
@@ -27,7 +27,7 @@ dotnet build -c Release Jellyfin.Plugin.EmbyToLocalPlayer.csproj
 1. Create `<jellyfin-config>/plugins/EmbyToLocalPlayer_1.0.0.0/` and copy:
    - `bin/Release/net8.0/Jellyfin.Plugin.EmbyToLocalPlayer.dll`
    - `meta.json` (with `targetAbi: "10.10.0.0"` and `guid: "a7c4e182-9d3b-4f6a-8e21-3c5d7b9f4e10"`)
-2. *(Optional, for one-click `.zip` download)* Place a clean Windows `embyToLocalPlayer` portable bundle (`python_embed/`, `utils/`, `embyToLocalPlayer.py`, `embyToLocalPlayer_debug.bat`, `install_autostart.bat`) inside `<jellyfin-config>/plugins/EmbyToLocalPlayer_1.0.0.0/client_bundle/`.
+2. *(Optional, for one-click `.zip` download)* Pack a clean Windows `embyToLocalPlayer` portable bundle (`python_embed/`, `utils/`, `embyToLocalPlayer.py`, `embyToLocalPlayer_debug.bat`, `install_autostart.bat`) under an `embyToLocalPlayer/` prefix inside `<jellyfin-config>/plugins/EmbyToLocalPlayer_1.0.0.0/client_bundle.zip`. Keeping native Win32 DLLs inside a zip prevents Jellyfin's recursive plugin loader from attempting to load them as .NET assemblies.
 3. Restart Jellyfin and hard-refresh (`Ctrl + F5`) the Web UI.
 
 ## Local Daemon Integration (`client_patches/`)

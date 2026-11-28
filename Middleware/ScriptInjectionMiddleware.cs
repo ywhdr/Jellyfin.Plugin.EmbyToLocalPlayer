@@ -124,13 +124,13 @@ public class ScriptInjectionMiddleware
     private async Task ServeClientZipAsync(HttpContext context)
     {
         var pluginDir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty;
-        var bundleDir = Path.Combine(pluginDir, "client_bundle");
-        if (!Directory.Exists(bundleDir))
+        var bundleZipPath = Path.Combine(pluginDir, "client_bundle.zip");
+        if (!File.Exists(bundleZipPath))
         {
-            _logger.LogWarning("client_bundle directory not found at {BundleDir}", bundleDir);
+            _logger.LogWarning("client_bundle.zip not found at {BundleZipPath}", bundleZipPath);
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             context.Response.ContentType = "text/plain; charset=utf-8";
-            await context.Response.WriteAsync("client_bundle not found in plugin directory.", context.RequestAborted).ConfigureAwait(false);
+            await context.Response.WriteAsync("client_bundle.zip not found in plugin directory.", context.RequestAborted).ConfigureAwait(false);
             return;
         }
 
@@ -138,28 +138,20 @@ public class ScriptInjectionMiddleware
         var iniText = IniGenerator.GenerateConfigIni(config);
 
         using var zipStream = new MemoryStream();
-        using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create, leaveOpen: true))
+        using (var sourceStream = File.OpenRead(bundleZipPath))
         {
-            foreach (var filePath in Directory.EnumerateFiles(bundleDir, "*", SearchOption.AllDirectories))
-            {
-                var relativePath = Path.GetRelativePath(bundleDir, filePath).Replace('\\', '/');
-                if (ShouldSkipBundleEntry(relativePath))
-                {
-                    continue;
-                }
+            await sourceStream.CopyToAsync(zipStream, context.RequestAborted).ConfigureAwait(false);
+        }
 
-                var entry = archive.CreateEntry($"embyToLocalPlayer/{relativePath}", CompressionLevel.Optimal);
-                using var entryStream = entry.Open();
-                using var fileStream = File.OpenRead(filePath);
-                await fileStream.CopyToAsync(entryStream, context.RequestAborted).ConfigureAwait(false);
-            }
-
-            var iniEntry = archive.CreateEntry("embyToLocalPlayer/embyToLocalPlayer_config.ini", CompressionLevel.Optimal);
-            using (var iniStream = iniEntry.Open())
-            {
-                var iniBytes = Encoding.UTF8.GetBytes(iniText);
-                await iniStream.WriteAsync(iniBytes, context.RequestAborted).ConfigureAwait(false);
-            }
+        zipStream.Position = 0;
+        using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            const string iniEntryName = "embyToLocalPlayer/embyToLocalPlayer_config.ini";
+            archive.GetEntry(iniEntryName)?.Delete();
+            var iniEntry = archive.CreateEntry(iniEntryName, CompressionLevel.Optimal);
+            using var iniStream = iniEntry.Open();
+            var iniBytes = Encoding.UTF8.GetBytes(iniText);
+            await iniStream.WriteAsync(iniBytes, context.RequestAborted).ConfigureAwait(false);
         }
 
         zipStream.Position = 0;
@@ -169,20 +161,6 @@ public class ScriptInjectionMiddleware
         context.Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
         context.Response.ContentLength = zipStream.Length;
         await zipStream.CopyToAsync(context.Response.Body, context.RequestAborted).ConfigureAwait(false);
-    }
-
-    private static bool ShouldSkipBundleEntry(string relativePath)
-    {
-        if (relativePath.Equals("embyToLocalPlayer_config.ini", StringComparison.OrdinalIgnoreCase)
-            || relativePath.Equals("log.txt", StringComparison.OrdinalIgnoreCase)
-            || relativePath.Equals("embyToLocalPlayer.user.js", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        return relativePath.Contains("/__pycache__/", StringComparison.OrdinalIgnoreCase)
-            || relativePath.StartsWith("__pycache__/", StringComparison.OrdinalIgnoreCase)
-            || relativePath.EndsWith(".pyc", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task InjectIntoIndexHtmlAsync(HttpContext context)
