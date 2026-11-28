@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <title>EmbyToLocalPlayer</title>
+</head>
+<body>
+<div id="EmbyToLocalPlayerConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox,emby-select">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="EmbyToLocalPlayerConfigForm">
+                <div class="sectionTitleContainer flex align-items-center">
+                    <h2 class="sectionTitle">1. 网页注入与自动探测设置</h2>
+                </div>
+                <p class="fieldDescription" style="margin-bottom: 1.2em;">
+                    由 Jellyfin 服务端动态注入脚本，无需浏览器安装油猴扩展。若启用自动探测，本地未运行后台服务（如手机、平板或其他电脑）将自动回退到网页原生播放器。
+                </p>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>启用服务端脚本注入</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">关闭后将停止向 Jellyfin 网页端注入脚本（刷新页面生效）。</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtLocalServerUrl">本地服务地址 (LocalServerUrl)</label>
+                    <input id="txtLocalServerUrl" type="text" is="emby-input" />
+                    <div class="fieldDescription">运行在用户电脑上的 embyToLocalPlayer 监听地址，默认 http://127.0.0.1:58000</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkAutoDetect" type="checkbox" is="emby-checkbox" />
+                        <span>自动探测本地服务并无感回退网页播放</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">推荐开启。播放前先快速探测本地服务；若未运行，自动使用 Jellyfin 网页播放器且不报错弹窗。</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtProbeTimeout">本地服务探测超时 (毫秒)</label>
+                    <input id="txtProbeTimeout" type="number" min="50" max="5000" step="50" is="emby-input" />
+                    <div class="fieldDescription">本地回环探测超时时间，默认 300 毫秒。</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkShowQuickToggle" type="checkbox" is="emby-checkbox" />
+                        <span>在网页顶部栏显示快捷开关按钮</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">允许单台设备独立切换「启用/禁用本地播放」与「读取硬盘模式」（状态保存在浏览器 localStorage）。</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkResumeReorder" type="checkbox" is="emby-checkbox" />
+                        <span>继续观看列表最近更新前移</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">保持前 2 位不变，将近 3 天更新的条目提前。</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkDisableOpenFolder" type="checkbox" is="emby-checkbox" />
+                        <span>隐藏媒体详情页的「Open Folder」按钮</span>
+                    </label>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkDisableForLiveTv" type="checkbox" is="emby-checkbox" />
+                        <span>直播电视 (Live TV) 保持使用网页播放器</span>
+                    </label>
+                </div>
+
+                <hr style="border-color: rgba(255,255,255,0.12); margin: 2em 0;" />
+
+                <div class="sectionTitleContainer flex align-items-center">
+                    <h2 class="sectionTitle">2. 本地后台客户端设置 (embyToLocalPlayer_config.ini)</h2>
+                </div>
+                <p class="fieldDescription" style="margin-bottom: 1.2em;">
+                    统一管理本地播放器的播放行为与路径映射。点击「保存并热同步」可直接推送给本机运行中的后台（出于安全限制，<code>.exe</code> 路径仅打包到下载客户端中生效，不会通过网页热覆盖）。
+                </p>
+
+                <div class="selectContainer">
+                    <label class="selectLabel" for="selClientPlayer">默认本地播放器</label>
+                    <select id="selClientPlayer" is="emby-select" class="emby-select-withcolor emby-select">
+                        <option value="pot">PotPlayer (pot)</option>
+                        <option value="mpv">mpv (mpv)</option>
+                        <option value="vlc">VLC (vlc)</option>
+                        <option value="hc">MPC-HC (hc)</option>
+                        <option value="be">MPC-BE (be)</option>
+                    </select>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtPotPath">PotPlayer 路径 (pot，仅下载包/导出配置生效)</label>
+                    <input id="txtPotPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtMpvPath">mpv 路径 (mpv)</label>
+                    <input id="txtMpvPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtVlcPath">VLC 路径 (vlc)</label>
+                    <input id="txtVlcPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtMpcHcPath">MPC-HC 路径 (hc)</label>
+                    <input id="txtMpcHcPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtMpcBePath">MPC-BE 路径 (be)</label>
+                    <input id="txtMpcBePath" type="text" is="emby-input" />
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkUpdateProgress" type="checkbox" is="emby-checkbox" />
+                        <span>关闭播放器后自动回传观看进度 (update_progress)</span>
+                    </label>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkFullscreen" type="checkbox" is="emby-checkbox" />
+                        <span>启动播放器后尝试自动全屏 (fullscreen)</span>
+                    </label>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkPrettyTitle" type="checkbox" is="emby-checkbox" />
+                        <span>美化播放器标题栏（显示剧集信息）(pretty_title)</span>
+                    </label>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkPlaylistEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>启用剧集播放列表自动连播 (playlist)</span>
+                    </label>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="chkHttpSubAutoNextEp" type="checkbox" is="emby-checkbox" />
+                        <span>PotPlayer 含外挂字幕网络流时播完自动跳转下一集 (http_sub_auto_next_ep)</span>
+                    </label>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtSubtitlePriority">外挂字幕匹配优先级关键词 (subtitle_priority)</label>
+                    <input id="txtSubtitlePriority" type="text" is="emby-input" />
+                    <div class="fieldDescription">逗号分隔；字幕未在网页手动选中时按顺序自动匹配。</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="txtPathMappings">读取硬盘模式路径映射 ([src] => [dst])</label>
+                    <textarea id="txtPathMappings" rows="4" class="emby-textarea" style="width:100%;box-sizing:border-box;padding:8px;background:#1e1e1e;color:#eee;border:1px solid rgba(255,255,255,0.2);border-radius:4px;font-family:monospace;" placeholder="/data/animates => Z:\animate&#10;/data/movies => Z:\movies&#10;/data/tvshows => Z:\tvshows"></textarea>
+                    <div class="fieldDescription">每行一条，格式：<code>容器内路径 =&gt; Windows本地或SMB路径</code>（例如 <code>/data/animates =&gt; \\192.168.x.x\media\animate</code> 或盘符 <code>Z:\animate</code>）。</div>
+                </div>
+
+                <hr style="border-color: rgba(255,255,255,0.12); margin: 2em 0;" />
+
+                <div class="sectionTitleContainer flex align-items-center">
+                    <h2 class="sectionTitle">3. 一键同步与客户端部署</h2>
+                </div>
+
+                <div id="etlpSyncStatus" style="margin-bottom: 1em; padding: 10px 12px; border-radius: 6px; display: none;"></div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:1.2em;">
+                    <button is="emby-button" type="submit" class="raised button-submit emby-button">
+                        <span>仅保存设置到 Jellyfin</span>
+                    </button>
+                    <button id="btnSaveAndSync" is="emby-button" type="button" class="raised emby-button" style="background:#008a51;color:#fff;">
+                        <span>保存并热同步到当前电脑</span>
+                    </button>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                    <button id="btnDownloadClient" is="emby-button" type="button" class="raised emby-button" style="background:#00a4dc;color:#fff;">
+                        <span>下载 Windows 预配置客户端 (.zip)</span>
+                    </button>
+                    <button id="btnDownloadConfig" is="emby-button" type="button" class="raised emby-button">
+                        <span>仅下载最新配置文件 (.ini)</span>
+                    </button>
+                </div>
+                <div class="fieldDescription" style="margin-top:0.8em;">
+                    下载压缩包后解压到英文目录（如 <code>E:\embyToLocalPlayer</code>），双击其中的 <code>install_autostart.bat</code> 即可自动注册开机后台静默启动。
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginUniqueId = 'a7c4e182-9d3b-4f6a-8e21-3c5d7b9f4e10';
+            var page = document.getElementById('EmbyToLocalPlayerConfigPage');
+            var form = document.getElementById('EmbyToLocalPlayerConfigForm');
+            var statusBox = document.getElementById('etlpSyncStatus');
+
+            function showStatus(msg, ok) {
+                statusBox.style.display = 'block';
+                statusBox.style.background = ok ? 'rgba(76, 175, 80, 0.18)' : 'rgba(255, 152, 0, 0.2)';
+                statusBox.style.border = ok ? '1px solid #4caf50' : '1px solid #ff9800';
+                statusBox.style.color = '#fff';
+                statusBox.textContent = msg;
+            }
+
+            function collectFormIntoConfig(config) {
+                config.Enabled = document.getElementById('chkEnabled').checked;
+                config.LocalServerUrl = (document.getElementById('txtLocalServerUrl').value || 'http://127.0.0.1:58000').trim();
+                config.AutoDetectLocalServer = document.getElementById('chkAutoDetect').checked;
+                config.ProbeTimeoutMs = parseInt(document.getElementById('txtProbeTimeout').value, 10) || 300;
+                config.ShowQuickToggle = document.getElementById('chkShowQuickToggle').checked;
+                config.EnableResumeReorder = document.getElementById('chkResumeReorder').checked;
+                config.DisableOpenFolder = document.getElementById('chkDisableOpenFolder').checked;
+                config.DisableForLiveTv = document.getElementById('chkDisableForLiveTv').checked;
+
+                config.ClientPlayer = document.getElementById('selClientPlayer').value || 'pot';
+                config.PotPlayerPath = (document.getElementById('txtPotPath').value || '').trim();
+                config.MpvPath = (document.getElementById('txtMpvPath').value || '').trim();
+                config.VlcPath = (document.getElementById('txtVlcPath').value || '').trim();
+                config.MpcHcPath = (document.getElementById('txtMpcHcPath').value || '').trim();
+                config.MpcBePath = (document.getElementById('txtMpcBePath').value || '').trim();
+                config.UpdateProgress = document.getElementById('chkUpdateProgress').checked;
+                config.Fullscreen = document.getElementById('chkFullscreen').checked;
+                config.PrettyTitle = document.getElementById('chkPrettyTitle').checked;
+                config.PlaylistEnabled = document.getElementById('chkPlaylistEnabled').checked;
+                config.HttpSubAutoNextEp = document.getElementById('chkHttpSubAutoNextEp').checked;
+                config.SubtitlePriority = (document.getElementById('txtSubtitlePriority').value || '').trim();
+                config.PathMappings = document.getElementById('txtPathMappings').value || '';
+                return config;
+            }
+
+            function saveToJellyfin() {
+                return ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
+                    collectFormIntoConfig(config);
+                    return ApiClient.updatePluginConfiguration(pluginUniqueId, config).then(function (result) {
+                        return { config: config, result: result };
+                    });
+                });
+            }
+
+            function getPluginEndpoint(suffix) {
+                if (typeof ApiClient !== 'undefined' && typeof ApiClient.getUrl === 'function') {
+                    return ApiClient.getUrl(suffix);
+                }
+                return '../' + suffix;
+            }
+
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginUniqueId).then(function (config) {
+                    document.getElementById('chkEnabled').checked = config.Enabled !== false;
+                    document.getElementById('txtLocalServerUrl').value = config.LocalServerUrl || 'http://127.0.0.1:58000';
+                    document.getElementById('chkAutoDetect').checked = config.AutoDetectLocalServer !== false;
+                    document.getElementById('txtProbeTimeout').value = config.ProbeTimeoutMs || 300;
+                    document.getElementById('chkShowQuickToggle').checked = config.ShowQuickToggle !== false;
+                    document.getElementById('chkResumeReorder').checked = config.EnableResumeReorder !== false;
+                    document.getElementById('chkDisableOpenFolder').checked = config.DisableOpenFolder === true;
+                    document.getElementById('chkDisableForLiveTv').checked = config.DisableForLiveTv === true;
+
+                    document.getElementById('selClientPlayer').value = config.ClientPlayer || 'pot';
+                    document.getElementById('txtPotPath').value = config.PotPlayerPath || 'C:\\Program Files\\DAUM\\PotPlayer\\PotPlayerMini64.exe';
+                    document.getElementById('txtMpvPath').value = config.MpvPath || 'C:\\Green\\mpv\\mpv.exe';
+                    document.getElementById('txtVlcPath').value = config.VlcPath || 'C:\\Green\\vlc\\vlc.exe';
+                    document.getElementById('txtMpcHcPath').value = config.MpcHcPath || 'C:\\Green\\MPC-HC\\mpc-hc64.exe';
+                    document.getElementById('txtMpcBePath').value = config.MpcBePath || 'C:\\Green\\MPC-BE\\mpc-be64.exe';
+                    document.getElementById('chkUpdateProgress').checked = config.UpdateProgress !== false;
+                    document.getElementById('chkFullscreen').checked = config.Fullscreen !== false;
+                    document.getElementById('chkPrettyTitle').checked = config.PrettyTitle !== false;
+                    document.getElementById('chkPlaylistEnabled').checked = config.PlaylistEnabled !== false;
+                    document.getElementById('chkHttpSubAutoNextEp').checked = config.HttpSubAutoNextEp === true;
+                    document.getElementById('txtSubtitlePriority').value = config.SubtitlePriority || '';
+                    document.getElementById('txtPathMappings').value = config.PathMappings || '';
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                saveToJellyfin().then(function (res) {
+                    Dashboard.processPluginConfigurationUpdateResult(res.result);
+                    showStatus('设置已保存到 Jellyfin 服务端（网页端刷新后生效；如需同步到本机后台请点「保存并热同步」）。', true);
+                });
+                return false;
+            });
+
+            document.getElementById('btnSaveAndSync').addEventListener('click', function () {
+                Dashboard.showLoadingMsg();
+                saveToJellyfin().then(function (res) {
+                    Dashboard.hideLoadingMsg();
+                    var cfg = res.config;
+                    var baseUrl = (cfg.LocalServerUrl || 'http://127.0.0.1:58000').replace(/\/+$/, '');
+                    var syncPayload = {
+                        player: cfg.ClientPlayer,
+                        update_progress: cfg.UpdateProgress,
+                        fullscreen: cfg.Fullscreen,
+                        pretty_title: cfg.PrettyTitle,
+                        playlist_enabled: cfg.PlaylistEnabled,
+                        http_sub_auto_next_ep: cfg.HttpSubAutoNextEp,
+                        subtitle_priority: cfg.SubtitlePriority,
+                        path_mappings: cfg.PathMappings
+                    };
+                    fetch(baseUrl + '/syncConfig/', {
+                        method: 'POST',
+                        mode: 'cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(syncPayload)
+                    }).then(function (resp) {
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                        return resp.json();
+                    }).then(function (body) {
+                        if (!body.ok) throw new Error(body.error || 'sync failed');
+                        showStatus('已保存到 Jellyfin，并成功热同步到本机后台 (' + (body.updated || []).join(', ') + ')，无需重启后台立即生效！', true);
+                    }).catch(function (err) {
+                        showStatus('设置已保存到 Jellyfin，但推送到本机后台失败（' + err.message + '）。请确认本机已运行新版 embyToLocalPlayer 后台，或直接下载最新配置文件覆盖。', false);
+                    });
+                });
+            });
+
+            document.getElementById('btnDownloadClient').addEventListener('click', function () {
+                window.location.href = getPluginEndpoint('EmbyToLocalPlayer/download-client');
+            });
+
+            document.getElementById('btnDownloadConfig').addEventListener('click', function () {
+                window.location.href = getPluginEndpoint('EmbyToLocalPlayer/download-config');
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

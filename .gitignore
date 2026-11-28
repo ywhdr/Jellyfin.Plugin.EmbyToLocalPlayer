@@ -1,0 +1,13 @@
+bin/
+obj/
+dist/
+.vs/
+*.user
+*.suo
+*.dll
+*.pdb
+*.zip
+*.log
+__pycache__/
+*.pyc
+client_bundle/
