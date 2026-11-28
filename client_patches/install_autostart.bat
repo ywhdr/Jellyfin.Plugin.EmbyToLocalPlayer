@@ -21,11 +21,11 @@ if not exist "%MAIN_PY%" (
 
 echo [1/3] Writing startup VBS to:
 echo       "%STARTUP_VBS%"
-> "%STARTUP_VBS%" echo CreateObject("Wscript.Shell").Run """%PY_EXE%"" ""%MAIN_PY%""", 0, True
+> "%STARTUP_VBS%" echo CreateObject("Wscript.Shell").Run """%PY_EXE%"" ""%MAIN_PY%""", 0, False
 
 echo [2/3] Starting embyToLocalPlayer in background...
 wscript.exe //nologo "%STARTUP_VBS%"
-timeout /nobreak /t 2 >nul
+timeout /nobreak /t 3 >nul
 
 echo [3/3] Verifying local daemon at http://127.0.0.1:58000/ ...
 curl.exe --noproxy * -sf http://127.0.0.1:58000/ >nul 2>&1
